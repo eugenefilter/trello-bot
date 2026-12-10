@@ -42,7 +42,7 @@ task('phpunit', function () {
  * Фронтенд собирается локально и заливается в релиз: на сервере node не нужен.
  */
 task('assets:build', function () {
-    runLocally('npm run build', ['timeout' => 600]);
+    runLocally('npm install --no-audit --no-fund --no-package-lock && npm run build', ['timeout' => 600]);
     upload('public/build/', '{{release_path}}/public/build/');
 });
 
