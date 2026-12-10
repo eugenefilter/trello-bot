@@ -35,7 +35,7 @@ task('phpunit', function () {
         return;
     }
 
-    runLocally('composer test', ['timeout' => 900]);
+    runLocally('php artisan config:clear && php artisan test --compact', ['timeout' => 900]);
 });
 
 /**
