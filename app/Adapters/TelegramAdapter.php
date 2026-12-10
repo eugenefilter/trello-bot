@@ -186,4 +186,23 @@ class TelegramAdapter implements TelegramAdapterInterface
             return false;
         }
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function deleteMyCommands(string $scopeType): bool
+    {
+        try {
+            return $this->telegram->deleteMyCommands([
+                'scope' => json_encode(['type' => $scopeType]),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram deleteMyCommands failed', [
+                'scope' => $scopeType,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
 }

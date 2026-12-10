@@ -27,6 +27,8 @@ class BotCommandsSynchronizerTest extends TestCase
         $this->rules = Mockery::mock(RoutingRuleRepositoryInterface::class);
         $this->telegram = Mockery::mock(TelegramAdapterInterface::class);
         $this->synchronizer = new BotCommandsSynchronizer($this->rules, $this->telegram);
+
+        $this->telegram->shouldReceive('deleteMyCommands')->andReturn(true)->byDefault();
     }
 
     protected function tearDown(): void
@@ -95,6 +97,25 @@ class BotCommandsSynchronizerTest extends TestCase
             ['command' => 'task', 'description' => 'Задача'],
             ['command' => 'idea', 'description' => 'Backlog'],
         ], null)->andReturn(true);
+
+        $this->synchronizer->sync();
+    }
+
+    /**
+     * Меню, заданные вручную для групп/личек/админов, перекрывают меню по умолчанию —
+     * синхронизация их удаляет, чтобы везде действовало меню из правил.
+     */
+    public function test_clears_broad_scopes_that_override_default_menu(): void
+    {
+        $this->rules->shouldReceive('getActiveRules')->once()->andReturn([
+            $this->makeRule(1, '/task', 'Задача'),
+        ]);
+
+        $this->telegram->shouldReceive('setMyCommands')->once()->andReturn(true);
+
+        foreach (['all_private_chats', 'all_group_chats', 'all_chat_administrators'] as $scope) {
+            $this->telegram->shouldReceive('deleteMyCommands')->once()->with($scope)->andReturn(true);
+        }
 
         $this->synchronizer->sync();
     }

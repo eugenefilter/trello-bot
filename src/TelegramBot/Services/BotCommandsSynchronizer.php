@@ -14,12 +14,15 @@ use TelegramBot\DTOs\RoutingRuleData;
  * Правила без чата → меню по умолчанию. Правила конкретного чата → отдельное меню этого чата,
  * в которое также входят глобальные команды (меню чата полностью заменяет меню по умолчанию).
  * Описание команды — название правила (если пусто — название колонки).
+ * Меню общих областей (все группы, лички, админы) удаляются: они перекрывают меню по умолчанию.
  */
 class BotCommandsSynchronizer
 {
     private const COMMAND_PATTERN = '/^[a-z0-9_]{1,32}$/';
 
     private const DESCRIPTION_MAX_LENGTH = 256;
+
+    private const OVERRIDING_SCOPES = ['all_private_chats', 'all_group_chats', 'all_chat_administrators'];
 
     public function __construct(
         private readonly RoutingRuleRepositoryInterface $rules,
@@ -38,6 +41,10 @@ class BotCommandsSynchronizer
 
         if ($this->telegram->setMyCommands($this->buildCommands($globalRules), null)) {
             $updatedMenus++;
+        }
+
+        foreach (self::OVERRIDING_SCOPES as $scope) {
+            $this->telegram->deleteMyCommands($scope);
         }
 
         $chatIds = array_unique(array_filter(array_map(fn (RoutingRuleData $rule): ?int => $rule->chatId, $rules)));
