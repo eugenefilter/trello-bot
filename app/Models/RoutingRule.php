@@ -31,6 +31,8 @@ class RoutingRule extends Model
         'has_photo',               // null = не важно, true = только с фото
         'is_forwarded',            // null = не важно, true = только пересланные
         'target_list_id',          // FK → trello_lists.id
+        'ask_list',                // true = спрашивать колонку у пользователя
+        'picker_list_ids',         // JSON-массив trello_lists.id для выбора (пусто = все колонки доски)
         'label_ids',               // JSON-массив Trello label IDs
         'member_ids',              // JSON-массив Trello member IDs
         'card_title_template',
@@ -43,6 +45,8 @@ class RoutingRule extends Model
         'telegram_chat_id' => 'integer',
         'has_photo' => 'boolean',
         'is_forwarded' => 'boolean',
+        'ask_list' => 'boolean',
+        'picker_list_ids' => 'array',
         'label_ids' => 'array',
         'member_ids' => 'array',
         'priority' => 'integer',

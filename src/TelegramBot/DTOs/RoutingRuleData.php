@@ -25,6 +25,8 @@ class RoutingRuleData
      * @param  string[]  $labelIds  Trello label IDs из поля label_ids (JSON)
      * @param  string[]  $memberIds  Trello member IDs из поля member_ids (JSON)
      * @param  int  $priority  чем выше — тем приоритетнее при нескольких совпадениях
+     * @param  TrelloListOption[]  $pickerLists  Колонки для выбора пользователем (пусто = создавать сразу в trelloListId)
+     * @param  string  $name  Название правила (описание команды в меню бота)
      */
     public function __construct(
         public int $id,
@@ -40,5 +42,31 @@ class RoutingRuleData
         public string $cardTitleTemplate,
         public string $cardDescriptionTemplate,
         public int $priority,
+        public array $pickerLists = [],
+        public string $name = '',
     ) {}
+
+    /**
+     * Копия правила с другой целевой колонкой — для создания карточки в выбранной пользователем колонке.
+     */
+    public function withList(TrelloListOption $list): self
+    {
+        $copy = clone $this;
+        $copy->trelloListId = $list->trelloListId;
+        $copy->listName = $list->name;
+        $copy->pickerLists = [];
+
+        return $copy;
+    }
+
+    public function findPickerList(int $listId): ?TrelloListOption
+    {
+        foreach ($this->pickerLists as $list) {
+            if ($list->id === $listId) {
+                return $list;
+            }
+        }
+
+        return null;
+    }
 }

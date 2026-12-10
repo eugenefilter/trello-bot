@@ -162,4 +162,28 @@ class TelegramAdapter implements TelegramAdapterInterface
 
         return $localPath;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function setMyCommands(array $commands, ?string $chatId = null): bool
+    {
+        $scope = $chatId === null
+            ? ['type' => 'default']
+            : ['type' => 'chat', 'chat_id' => $chatId];
+
+        try {
+            return $this->telegram->setMyCommands([
+                'commands' => $commands,
+                'scope' => json_encode($scope),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram setMyCommands failed', [
+                'chat_id' => $chatId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return false;
+        }
+    }
 }

@@ -209,4 +209,50 @@ class TelegramAdapterTest extends TestCase
 
         Log::shouldHaveReceived('warning')->once();
     }
+
+    /**
+     * setMyCommands без чата → меню по умолчанию.
+     */
+    public function test_set_my_commands_uses_default_scope(): void
+    {
+        $commands = [['command' => 'task', 'description' => 'Задача']];
+
+        $this->bot
+            ->shouldReceive('setMyCommands')
+            ->once()
+            ->with(['commands' => $commands, 'scope' => json_encode(['type' => 'default'])])
+            ->andReturn(true);
+
+        $this->assertTrue($this->adapter->setMyCommands($commands));
+    }
+
+    /**
+     * setMyCommands с чатом → меню только для этого чата.
+     */
+    public function test_set_my_commands_uses_chat_scope(): void
+    {
+        $commands = [['command' => 'task', 'description' => 'Задача']];
+
+        $this->bot
+            ->shouldReceive('setMyCommands')
+            ->once()
+            ->with(['commands' => $commands, 'scope' => json_encode(['type' => 'chat', 'chat_id' => '-100500'])])
+            ->andReturn(true);
+
+        $this->assertTrue($this->adapter->setMyCommands($commands, '-100500'));
+    }
+
+    /**
+     * Ошибка Telegram → warning в лог и false, без исключения.
+     */
+    public function test_set_my_commands_logs_error_and_returns_false(): void
+    {
+        Log::spy();
+
+        $this->bot->shouldReceive('setMyCommands')->once()->andThrow(new \RuntimeException('Bad Request'));
+
+        $this->assertFalse($this->adapter->setMyCommands([]));
+
+        Log::shouldHaveReceived('warning')->once();
+    }
 }

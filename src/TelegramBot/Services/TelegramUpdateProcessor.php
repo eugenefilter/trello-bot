@@ -16,6 +16,7 @@ use TelegramBot\DTOs\AttachmentResult;
 use TelegramBot\DTOs\RoutingResultDTO;
 use TelegramBot\DTOs\RoutingRuleData;
 use TelegramBot\DTOs\TelegramMessageDTO;
+use TelegramBot\DTOs\TrelloListOption;
 use Throwable;
 
 /**
@@ -110,6 +111,12 @@ class TelegramUpdateProcessor
             return;
         }
 
+        if (! empty($routingResult->pickerLists) && $routingResult->ruleId !== null) {
+            $this->sendListPicker($dto, $routingResult, $telegramMessageId);
+
+            return;
+        }
+
         $rendered = new RoutingResultDTO(
             listId: $routingResult->listId,
             listName: $routingResult->listName,
@@ -176,6 +183,28 @@ class TelegramUpdateProcessor
         );
 
         $this->repository->markSkipped($telegramMessageId, 'Показан выбор правила');
+    }
+
+    /**
+     * Показывает пользователю inline-клавиатуру с выбором колонки для сработавшего правила.
+     * Карточка создаётся после нажатия кнопки (PickListHandler).
+     */
+    private function sendListPicker(TelegramMessageDTO $dto, RoutingResultDTO $routingResult, int $telegramMessageId): void
+    {
+        $buttons = array_map(fn (TrelloListOption $list) => [
+            [
+                'text' => $list->name,
+                'callback_data' => "pick_list:{$telegramMessageId}_{$routingResult->ruleId}_{$list->id}",
+            ],
+        ], $routingResult->pickerLists);
+
+        $this->telegram->sendMessage(
+            $dto->chatId,
+            trans('bot.pick_list', [], $this->resolveLocale($dto->languageCode)),
+            ['reply_markup' => json_encode(['inline_keyboard' => $buttons])],
+        );
+
+        $this->repository->markSkipped($telegramMessageId, 'Показан выбор колонки');
     }
 
     /**

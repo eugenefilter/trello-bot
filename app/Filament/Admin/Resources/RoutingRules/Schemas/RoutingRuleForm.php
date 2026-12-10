@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\RoutingRules\Schemas;
 
+use App\Models\RoutingRule;
 use App\Models\TrelloLabel;
 use App\Models\TrelloList;
 use App\Models\TrelloMember;
@@ -10,6 +11,7 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 
 class RoutingRuleForm
@@ -53,9 +55,15 @@ class RoutingRuleForm
                             ])
                             ->placeholder('Любой тип')
                             ->default(null),
-                        TextInput::make('command')
+                        Select::make('command')
                             ->label('Команда')
-                            ->placeholder('/task')
+                            ->searchable()
+                            ->options(fn (): array => self::existingCommands())
+                            ->getSearchResultsUsing(fn (string $search): array => self::searchCommands($search))
+                            ->getOptionLabelUsing(fn (?string $value): ?string => $value)
+                            ->placeholder('Любая команда')
+                            ->searchPrompt('Введите команду, например /task')
+                            ->helperText('Выберите из используемых или введите новую.')
                             ->default(null),
                         TextInput::make('keyword')
                             ->label('Ключевое слово')
@@ -93,6 +101,29 @@ class RoutingRuleForm
                             )
                             ->searchable()
                             ->required()
+                            ->helperText('Колонка по умолчанию. Если включён выбор колонки — определяет доску, колонки которой предлагаются.')
+                            ->columnSpanFull(),
+                        Toggle::make('ask_list')
+                            ->label('Спрашивать колонку')
+                            ->helperText('Бот покажет кнопки с колонками, карточка создастся в выбранной.')
+                            ->default(false)
+                            ->live()
+                            ->columnSpanFull(),
+                        Select::make('picker_list_ids')
+                            ->label('Колонки для выбора')
+                            ->multiple()
+                            ->options(
+                                TrelloList::where('is_active', true)
+                                    ->with('connection')
+                                    ->get()
+                                    ->mapWithKeys(fn (TrelloList $list) => [
+                                        $list->id => "{$list->name} [{$list->connection->name}]",
+                                    ])
+                            )
+                            ->placeholder('Все колонки доски')
+                            ->helperText('Пусто = все активные колонки доски.')
+                            ->visible(fn (Get $get): bool => (bool) $get('ask_list'))
+                            ->default([])
                             ->columnSpanFull(),
                         Select::make('label_ids')
                             ->label('Метки Trello')
@@ -135,5 +166,41 @@ class RoutingRuleForm
                             ->columnSpanFull(),
                     ]),
             ]);
+    }
+
+    /**
+     * Команды, уже используемые в правилах.
+     *
+     * @return array<string, string>
+     */
+    private static function existingCommands(): array
+    {
+        return RoutingRule::query()
+            ->whereNotNull('command')
+            ->distinct()
+            ->orderBy('command')
+            ->pluck('command', 'command')
+            ->all();
+    }
+
+    /**
+     * Подходящие существующие команды плюс введённая как новая (с добавленным "/").
+     *
+     * @return array<string, string>
+     */
+    private static function searchCommands(string $search): array
+    {
+        $typed = '/'.ltrim(trim($search), '/');
+
+        $results = array_filter(
+            self::existingCommands(),
+            fn (string $command): bool => str_contains($command, ltrim($typed, '/')),
+        );
+
+        if ($typed !== '/' && ! isset($results[$typed])) {
+            $results[$typed] = $typed;
+        }
+
+        return $results;
     }
 }

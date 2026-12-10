@@ -2,6 +2,7 @@
 
 namespace App\Filament\Admin\Resources\RoutingRules\Tables;
 
+use App\Jobs\SyncBotCommandsJob;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -57,11 +58,13 @@ class RoutingRulesTable
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make(),
+                DeleteAction::make()
+                    ->after(fn () => SyncBotCommandsJob::dispatch()),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()
+                        ->after(fn () => SyncBotCommandsJob::dispatch()),
                 ]),
             ]);
     }
