@@ -1,4 +1,4 @@
-name: Deploy
+name: CI (main)
 
 on:
   push:
@@ -99,63 +99,3 @@ jobs:
       - name: CI passed
         run: echo "Lint and tests passed"
 
-  deploy:
-    name: Deploy
-    runs-on: ubuntu-latest
-    needs: ci
-    env:
-      SSH_HOST: ${{ secrets.SSH_HOST }}
-      SSH_USER: ${{ secrets.SSH_USER }}
-      SSH_PATH: ${{ secrets.SSH_PATH }}
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js for asset build
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Install Node dependencies
-        run: |
-          if [ -f package-lock.json ]; then
-            npm ci
-          else
-            npm install
-          fi
-
-      - name: Build frontend assets
-        run: npm run build
-
-      - name: Setup SSH agent
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: Add server to known_hosts
-        run: |
-          mkdir -p ~/.ssh
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
-
-      - name: Sync files to server
-        run: |
-          rsync -az --delete --no-owner --no-group \
-            --exclude='.git' \
-            --exclude='node_modules' \
-            --exclude='tests' \
-            --exclude='.env' \
-            --exclude='storage/logs' \
-            ./ "$SSH_USER@$SSH_HOST:$SSH_PATH/"
-
-      - name: Deploy on server
-        run: |
-          ssh "$SSH_USER@$SSH_HOST" "cd '$SSH_PATH' && \
-            /opt/php84/bin/php /usr/local/bin/composer install --no-dev --optimize-autoloader --no-interaction && \
-            /opt/php84/bin/php artisan migrate --force && \
-            /opt/php84/bin/php artisan filament:assets && \
-            /opt/php84/bin/php artisan config:cache && \
-            /opt/php84/bin/php artisan route:cache && \
-            /opt/php84/bin/php artisan view:cache && \
-            /opt/php84/bin/php artisan horizon:terminate && \
-            /opt/php84/bin/php artisan queue:restart"
