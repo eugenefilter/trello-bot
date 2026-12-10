@@ -22,6 +22,7 @@ use TelegramBot\DTOs\ReplyMessageDTO;
 use TelegramBot\DTOs\RoutingResultDTO;
 use TelegramBot\DTOs\RoutingRuleData;
 use TelegramBot\DTOs\TelegramMessageDTO;
+use TelegramBot\DTOs\TrelloListOption;
 use TelegramBot\Exceptions\TrelloConnectionException;
 use TelegramBot\Services\CardTemplateRenderer;
 use TelegramBot\Services\TelegramFileDownloader;
@@ -1334,6 +1335,76 @@ class TelegramUpdateProcessorTest extends TestCase
             labelIds: [],
             cardTitleTemplate: '{{first_name}}: {{text_preview}}',
             cardDescriptionTemplate: '{{text}}',
+        );
+    }
+
+    /**
+     * Правило с выбором колонки → бот показывает кнопки колонок, карточка не создаётся.
+     */
+    public function test_rule_with_list_picker_shows_list_buttons(): void
+    {
+        $dto = $this->makeCommandDTO('/task Сделать отчёт', '/task');
+
+        $this->repository->shouldReceive('getPayload')->once()->with(1)->andReturn([]);
+        $this->parser->shouldReceive('parse')->once()->andReturn($dto);
+        $this->routing->shouldReceive('resolve')->once()->andReturn($this->makePickerRoutingResult());
+        $this->cardCreator->shouldNotReceive('create');
+
+        $this->telegram
+            ->shouldReceive('sendMessage')
+            ->once()
+            ->withArgs(function (string $chatId, string $text, array $options) {
+                $keyboard = json_decode($options['reply_markup'], true)['inline_keyboard'];
+
+                return $chatId === '100'
+                    && count($keyboard) === 2
+                    && $keyboard[0][0]['text'] === 'Backlog'
+                    && $keyboard[0][0]['callback_data'] === 'pick_list:1_9_3'
+                    && $keyboard[1][0]['text'] === 'In progress'
+                    && $keyboard[1][0]['callback_data'] === 'pick_list:1_9_4';
+            });
+
+        $this->repository->shouldReceive('markSkipped')->once()->with(1, 'Показан выбор колонки');
+
+        $this->processor->process(1);
+    }
+
+    /**
+     * Команда без контента при правиле с выбором колонки → сообщение no_content, кнопки не показываются.
+     */
+    public function test_rule_with_list_picker_requires_content_for_command(): void
+    {
+        $dto = $this->makeCommandDTO('/task', '/task');
+
+        $this->repository->shouldReceive('getPayload')->once()->andReturn([]);
+        $this->parser->shouldReceive('parse')->once()->andReturn($dto);
+        $this->routing->shouldReceive('resolve')->once()->andReturn($this->makePickerRoutingResult());
+        $this->cardCreator->shouldNotReceive('create');
+
+        $this->telegram
+            ->shouldReceive('sendMessage')
+            ->once()
+            ->withArgs(fn (string $chatId, string $text, array $options = []) => ! isset($options['reply_markup']));
+
+        $this->repository->shouldReceive('markSkipped')->once()->with(1, 'Команда без контента');
+
+        $this->processor->process(1);
+    }
+
+    private function makePickerRoutingResult(): RoutingResultDTO
+    {
+        return new RoutingResultDTO(
+            listId: 'list-abc',
+            listName: 'Backlog',
+            memberIds: [],
+            labelIds: [],
+            cardTitleTemplate: '{{first_name}}: {{text_preview}}',
+            cardDescriptionTemplate: '{{text}}',
+            ruleId: 9,
+            pickerLists: [
+                new TrelloListOption(id: 3, trelloListId: 'list-abc', name: 'Backlog'),
+                new TrelloListOption(id: 4, trelloListId: 'list-def', name: 'In progress'),
+            ],
         );
     }
 }

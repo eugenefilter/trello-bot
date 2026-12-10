@@ -19,6 +19,8 @@ class RoutingResultDTO
      * @param  string[]  $labelIds  Trello label ID для добавления
      * @param  string  $cardTitleTemplate  Шаблон заголовка: "{{first_name}}: {{text_preview}}"
      * @param  string  $cardDescriptionTemplate  Шаблон описания с переменными
+     * @param  int|null  $ruleId  ID сработавшего правила
+     * @param  TrelloListOption[]  $pickerLists  Колонки для выбора пользователем (пусто = создавать сразу)
      */
     public function __construct(
         public string $listId,
@@ -27,5 +29,7 @@ class RoutingResultDTO
         public array $labelIds,
         public string $cardTitleTemplate,
         public string $cardDescriptionTemplate,
+        public ?int $ruleId = null,
+        public array $pickerLists = [],
     ) {}
 }

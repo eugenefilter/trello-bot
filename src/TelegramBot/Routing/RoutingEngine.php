@@ -42,6 +42,8 @@ class RoutingEngine implements RoutingEngineInterface
                     labelIds: $rule->labelIds,
                     cardTitleTemplate: $rule->cardTitleTemplate,
                     cardDescriptionTemplate: $rule->cardDescriptionTemplate,
+                    ruleId: $rule->id,
+                    pickerLists: $rule->pickerLists,
                 );
             }
         }

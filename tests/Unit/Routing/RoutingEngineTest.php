@@ -12,6 +12,7 @@ use TelegramBot\Contracts\RoutingRuleRepositoryInterface;
 use TelegramBot\DTOs\ForwardOriginDTO;
 use TelegramBot\DTOs\RoutingRuleData;
 use TelegramBot\DTOs\TelegramMessageDTO;
+use TelegramBot\DTOs\TrelloListOption;
 use TelegramBot\Routing\RoutingEngine;
 
 /**
@@ -84,6 +85,7 @@ class RoutingEngineTest extends TestCase
             cardTitleTemplate: $overrides['cardTitleTemplate'] ?? '{{first_name}}: {{text_preview}}',
             cardDescriptionTemplate: $overrides['cardDescriptionTemplate'] ?? '{{text}}',
             priority: $overrides['priority'] ?? 0,
+            pickerLists: $overrides['pickerLists'] ?? [],
         );
     }
 
@@ -284,5 +286,38 @@ class RoutingEngineTest extends TestCase
         self::assertSame(['mbr1'], $result?->memberIds);
         self::assertSame('{{first_name}}: {{text_preview}}', $result?->cardTitleTemplate);
         self::assertSame('{{text}}', $result?->cardDescriptionTemplate);
+    }
+
+    /**
+     * Правило с выбором колонки → результат несёт ID правила и варианты колонок.
+     */
+    public function test_result_carries_rule_id_and_picker_lists(): void
+    {
+        $options = [
+            new TrelloListOption(id: 3, trelloListId: 'list_a', name: 'Backlog'),
+            new TrelloListOption(id: 4, trelloListId: 'list_b', name: 'In progress'),
+        ];
+        $rule = $this->makeRule(['id' => 9, 'command' => '/task', 'pickerLists' => $options]);
+
+        $this->repository->shouldReceive('getActiveRules')->once()->andReturn([$rule]);
+
+        $result = $this->engine->resolve($this->makeMessage(command: '/task'));
+
+        self::assertNotNull($result);
+        self::assertSame(9, $result->ruleId);
+        self::assertSame($options, $result->pickerLists);
+    }
+
+    /**
+     * Правило без выбора колонки → pickerLists пустой.
+     */
+    public function test_result_has_empty_picker_lists_by_default(): void
+    {
+        $this->repository->shouldReceive('getActiveRules')->once()->andReturn([$this->makeRule()]);
+
+        $result = $this->engine->resolve($this->makeMessage());
+
+        self::assertNotNull($result);
+        self::assertSame([], $result->pickerLists);
     }
 }

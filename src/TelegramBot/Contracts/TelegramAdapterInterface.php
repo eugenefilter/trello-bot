@@ -46,4 +46,13 @@ interface TelegramAdapterInterface
      * Удаляет сообщение из чата.
      */
     public function deleteMessage(string $chatId, int $messageId): void;
+
+    /**
+     * Задаёт список команд в меню бота (кнопка «Menu»).
+     *
+     * @param  array<int, array{command: string, description: string}>  $commands
+     * @param  string|null  $chatId  null = меню по умолчанию для всех чатов, иначе — только для указанного чата
+     * @return bool false при ошибке Telegram
+     */
+    public function setMyCommands(array $commands, ?string $chatId = null): bool;
 }
