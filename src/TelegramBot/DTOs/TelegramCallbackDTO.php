@@ -17,5 +17,6 @@ class TelegramCallbackDTO
         public readonly int $messageId,
         public readonly string $data,
         public readonly ?string $languageCode,
+        public readonly ?int $userId = null,
     ) {}
 }

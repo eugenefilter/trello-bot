@@ -117,6 +117,26 @@ class TelegramAdapter implements TelegramAdapterInterface
     /**
      * {@inheritDoc}
      */
+    public function updateInlineKeyboard(string $chatId, int $messageId, array $inlineKeyboard): void
+    {
+        try {
+            $this->telegram->editMessageReplyMarkup([
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'reply_markup' => json_encode(['inline_keyboard' => $inlineKeyboard]),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Telegram updateInlineKeyboard failed', [
+                'chat_id' => $chatId,
+                'message_id' => $messageId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * {@inheritDoc}
+     */
     public function deleteMessage(string $chatId, int $messageId): void
     {
         try {

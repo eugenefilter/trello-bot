@@ -179,6 +179,25 @@ class TelegramAdapterTest extends TestCase
     }
 
     /**
+     * updateInlineKeyboard вызывает editMessageReplyMarkup с переданной клавиатурой.
+     */
+    public function test_update_inline_keyboard_edits_message_markup(): void
+    {
+        $keyboard = [[['text' => 'A', 'callback_data' => 'a:1']]];
+
+        $this->bot
+            ->shouldReceive('editMessageReplyMarkup')
+            ->once()
+            ->withArgs(function (array $params) use ($keyboard) {
+                return $params['chat_id'] === '100'
+                    && $params['message_id'] === 42
+                    && $params['reply_markup'] === json_encode(['inline_keyboard' => $keyboard]);
+            });
+
+        $this->adapter->updateInlineKeyboard('100', 42, $keyboard);
+    }
+
+    /**
      * deleteMessage вызывает SDK deleteMessage с chat_id и message_id.
      */
     public function test_delete_message_calls_sdk(): void

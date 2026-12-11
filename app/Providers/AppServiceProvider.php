@@ -16,6 +16,8 @@ use TelegramBot\CallbackHandlers\DeleteCardHandler;
 use TelegramBot\CallbackHandlers\DeleteCommentHandler;
 use TelegramBot\CallbackHandlers\PickListCancelHandler;
 use TelegramBot\CallbackHandlers\PickListHandler;
+use TelegramBot\CallbackHandlers\PickMemberHandler;
+use TelegramBot\CallbackHandlers\PickMembersDoneHandler;
 use TelegramBot\Contracts\CardLogRepositoryInterface;
 use TelegramBot\Contracts\RequestLogRepositoryInterface;
 use TelegramBot\Contracts\RoutingEngineInterface;
@@ -25,6 +27,7 @@ use TelegramBot\Contracts\TelegramFileRepositoryInterface;
 use TelegramBot\Contracts\TelegramMessageRepositoryInterface;
 use TelegramBot\Contracts\TrelloAdapterInterface;
 use TelegramBot\Contracts\TrelloApiLogRepositoryInterface;
+use TelegramBot\Contracts\TrelloMemberRepositoryInterface;
 use TelegramBot\Contracts\UpdateParserInterface;
 use TelegramBot\Parsers\TelegramUpdateParser;
 use TelegramBot\Repositories\EloquentRequestLogRepository;
@@ -32,6 +35,7 @@ use TelegramBot\Repositories\EloquentRoutingRuleRepository;
 use TelegramBot\Repositories\EloquentTelegramFileRepository;
 use TelegramBot\Repositories\EloquentTelegramMessageRepository;
 use TelegramBot\Repositories\EloquentTrelloApiLogRepository;
+use TelegramBot\Repositories\EloquentTrelloMemberRepository;
 use TelegramBot\Repositories\TrelloCardLogRepository;
 use TelegramBot\Routing\RoutingEngine;
 use TelegramBot\Services\CallbackQueryProcessor;
@@ -61,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         // Репозитории
         $this->app->bind(CardLogRepositoryInterface::class, TrelloCardLogRepository::class);
         $this->app->bind(RoutingRuleRepositoryInterface::class, EloquentRoutingRuleRepository::class);
+        $this->app->bind(TrelloMemberRepositoryInterface::class, EloquentTrelloMemberRepository::class);
         $this->app->bind(TelegramFileRepositoryInterface::class, EloquentTelegramFileRepository::class);
 
         // Routing Engine — зависит от RoutingRuleRepositoryInterface (разрешается контейнером)
@@ -86,15 +91,10 @@ class AppServiceProvider extends ServiceProvider
                         processor: $app->make(TelegramUpdateProcessor::class),
                         ruleRepository: $app->make(RoutingRuleRepositoryInterface::class),
                     ),
-                    'pick_list' => new PickListHandler(
-                        telegram: $app->make(TelegramAdapterInterface::class),
-                        processor: $app->make(TelegramUpdateProcessor::class),
-                        ruleRepository: $app->make(RoutingRuleRepositoryInterface::class),
-                    ),
-                    'pick_list_cancel' => new PickListCancelHandler(
-                        telegram: $app->make(TelegramAdapterInterface::class),
-                        repository: $app->make(TelegramMessageRepositoryInterface::class),
-                    ),
+                    'pick_list' => $app->make(PickListHandler::class),
+                    'pick_member' => $app->make(PickMemberHandler::class),
+                    'pick_members_done' => $app->make(PickMembersDoneHandler::class),
+                    'pick_list_cancel' => $app->make(PickListCancelHandler::class),
                     'delete' => new DeleteCardHandler(
                         telegram: $app->make(TelegramAdapterInterface::class),
                         trello: $app->make(TrelloAdapterInterface::class),

@@ -86,6 +86,7 @@ class RoutingEngineTest extends TestCase
             cardDescriptionTemplate: $overrides['cardDescriptionTemplate'] ?? '{{text}}',
             priority: $overrides['priority'] ?? 0,
             pickerLists: $overrides['pickerLists'] ?? [],
+            askMembers: $overrides['askMembers'] ?? false,
         );
     }
 
@@ -306,6 +307,20 @@ class RoutingEngineTest extends TestCase
         self::assertNotNull($result);
         self::assertSame(9, $result->ruleId);
         self::assertSame($options, $result->pickerLists);
+    }
+
+    /**
+     * Флаг выбора участников из правила попадает в результат маршрутизации.
+     */
+    public function test_result_carries_ask_members_flag(): void
+    {
+        $this->repository->shouldReceive('getActiveRules')->once()->andReturn([
+            $this->makeRule(['id' => 9, 'command' => '/task', 'askMembers' => true]),
+        ]);
+
+        $result = $this->engine->resolve($this->makeMessage(command: '/task'));
+
+        self::assertTrue($result->askMembers);
     }
 
     /**

@@ -37,6 +37,7 @@ class CallbackQueryParserTest extends TestCase
         $this->assertSame(42, $result->messageId);
         $this->assertSame('delete:AbCd1234', $result->data);
         $this->assertSame('ru', $result->languageCode);
+        $this->assertSame(555, $result->userId);
     }
 
     /**
@@ -79,6 +80,7 @@ class CallbackQueryParserTest extends TestCase
                 'id' => 'cq-999',
                 'data' => $data,
                 'from' => [
+                    'id' => 555,
                     'language_code' => 'ru',
                 ],
                 'message' => [

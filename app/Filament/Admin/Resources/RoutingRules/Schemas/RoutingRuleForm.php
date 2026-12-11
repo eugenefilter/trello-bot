@@ -125,6 +125,11 @@ class RoutingRuleForm
                             ->visible(fn (Get $get): bool => (bool) $get('ask_list'))
                             ->default([])
                             ->columnSpanFull(),
+                        Toggle::make('ask_members')
+                            ->label('Спрашивать участников')
+                            ->helperText('Автор сообщения выберет, кого добавить в карточку. Участники, заданные ниже, добавляются всегда.')
+                            ->default(false)
+                            ->columnSpanFull(),
                         Select::make('label_ids')
                             ->label('Метки Trello')
                             ->multiple()

@@ -33,6 +33,7 @@ class RoutingRule extends Model
         'target_list_id',          // FK → trello_lists.id
         'ask_list',                // true = спрашивать колонку у пользователя
         'picker_list_ids',         // JSON-массив trello_lists.id для выбора (пусто = все колонки доски)
+        'ask_members',             // true = спрашивать участников карточки у автора сообщения
         'label_ids',               // JSON-массив Trello label IDs
         'member_ids',              // JSON-массив Trello member IDs
         'card_title_template',
@@ -46,6 +47,7 @@ class RoutingRule extends Model
         'has_photo' => 'boolean',
         'is_forwarded' => 'boolean',
         'ask_list' => 'boolean',
+        'ask_members' => 'boolean',
         'picker_list_ids' => 'array',
         'label_ids' => 'array',
         'member_ids' => 'array',

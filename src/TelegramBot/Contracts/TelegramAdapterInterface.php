@@ -43,6 +43,13 @@ interface TelegramAdapterInterface
     public function removeInlineKeyboard(string $chatId, int $messageId): void;
 
     /**
+     * Заменяет inline-клавиатуру под сообщением.
+     *
+     * @param  array<int, array<int, array<string, string>>>  $inlineKeyboard
+     */
+    public function updateInlineKeyboard(string $chatId, int $messageId, array $inlineKeyboard): void;
+
+    /**
      * Удаляет сообщение из чата.
      */
     public function deleteMessage(string $chatId, int $messageId): void;

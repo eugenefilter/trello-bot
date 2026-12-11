@@ -68,6 +68,7 @@ class EloquentRoutingRuleRepository implements RoutingRuleRepositoryInterface
             priority: $rule->priority,
             pickerLists: $this->resolvePickerLists($rule),
             name: (string) $rule->name,
+            askMembers: (bool) $rule->ask_members,
         );
     }
 

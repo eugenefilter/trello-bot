@@ -90,6 +90,23 @@ class RoutingRuleAdminTest extends TestCase
         Queue::assertPushed(SyncBotCommandsJob::class);
     }
 
+    public function test_rule_can_enable_member_picker(): void
+    {
+        Livewire::test(CreateRoutingRule::class)
+            ->fillForm([
+                'name' => 'Idea',
+                'command' => '/idea',
+                'target_list_id' => $this->list->id,
+                'ask_members' => true,
+                'card_title_template' => '{{text_preview}}',
+                'card_description_template' => '{{text}}',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertTrue(RoutingRule::query()->where('name', 'Idea')->firstOrFail()->ask_members);
+    }
+
     public function test_saving_rule_syncs_bot_commands(): void
     {
         $rule = $this->makeRule('/task');

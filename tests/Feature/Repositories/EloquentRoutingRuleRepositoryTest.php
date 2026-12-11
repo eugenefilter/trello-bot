@@ -28,6 +28,15 @@ class EloquentRoutingRuleRepositoryTest extends TestCase
         $this->connection = TrelloConnection::factory()->create();
     }
 
+    public function test_rule_exposes_ask_members_flag(): void
+    {
+        $backlog = $this->makeList('Backlog');
+        $rule = $this->makeRule($backlog, ['ask_members' => true]);
+
+        $this->assertTrue($this->repository->getRuleById($rule->id)->askMembers);
+        $this->assertTrue($this->repository->getActiveRules()[0]->askMembers);
+    }
+
     public function test_rule_without_list_picker_has_no_picker_lists(): void
     {
         $backlog = $this->makeList('Backlog');
