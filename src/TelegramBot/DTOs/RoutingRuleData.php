@@ -27,6 +27,7 @@ class RoutingRuleData
      * @param  int  $priority  чем выше — тем приоритетнее при нескольких совпадениях
      * @param  TrelloListOption[]  $pickerLists  Колонки для выбора пользователем (пусто = создавать сразу в trelloListId)
      * @param  string  $name  Название правила (описание команды в меню бота)
+     * @param  bool  $askMembers  Спрашивать у автора сообщения, каких участников добавить в карточку
      */
     public function __construct(
         public int $id,
@@ -44,6 +45,7 @@ class RoutingRuleData
         public int $priority,
         public array $pickerLists = [],
         public string $name = '',
+        public bool $askMembers = false,
     ) {}
 
     /**
@@ -55,6 +57,19 @@ class RoutingRuleData
         $copy->trelloListId = $list->trelloListId;
         $copy->listName = $list->name;
         $copy->pickerLists = [];
+
+        return $copy;
+    }
+
+    /**
+     * Копия правила с дополнительными участниками карточки (без дублей, участники правила остаются).
+     *
+     * @param  string[]  $trelloMemberIds
+     */
+    public function withExtraMemberIds(array $trelloMemberIds): self
+    {
+        $copy = clone $this;
+        $copy->memberIds = array_values(array_unique([...$this->memberIds, ...$trelloMemberIds]));
 
         return $copy;
     }

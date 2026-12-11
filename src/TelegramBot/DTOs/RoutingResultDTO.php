@@ -21,6 +21,7 @@ class RoutingResultDTO
      * @param  string  $cardDescriptionTemplate  Шаблон описания с переменными
      * @param  int|null  $ruleId  ID сработавшего правила
      * @param  TrelloListOption[]  $pickerLists  Колонки для выбора пользователем (пусто = создавать сразу)
+     * @param  bool  $askMembers  Спрашивать участников карточки у автора сообщения
      */
     public function __construct(
         public string $listId,
@@ -31,5 +32,6 @@ class RoutingResultDTO
         public string $cardDescriptionTemplate,
         public ?int $ruleId = null,
         public array $pickerLists = [],
+        public bool $askMembers = false,
     ) {}
 }

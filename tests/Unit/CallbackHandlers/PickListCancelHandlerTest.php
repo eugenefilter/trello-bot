@@ -9,7 +9,10 @@ use Mockery\MockInterface;
 use TelegramBot\CallbackHandlers\PickListCancelHandler;
 use TelegramBot\Contracts\TelegramAdapterInterface;
 use TelegramBot\Contracts\TelegramMessageRepositoryInterface;
+use TelegramBot\DTOs\MemberPickSession;
 use TelegramBot\DTOs\TelegramCallbackDTO;
+use TelegramBot\Services\MemberPickSessionStore;
+use TelegramBot\Services\PickerAuthorizer;
 use Tests\TestCase;
 
 class PickListCancelHandlerTest extends TestCase
@@ -17,6 +20,10 @@ class PickListCancelHandlerTest extends TestCase
     private MockInterface $telegram;
 
     private MockInterface $repository;
+
+    private MockInterface $authorizer;
+
+    private MemberPickSessionStore $sessions;
 
     private PickListCancelHandler $handler;
 
@@ -27,9 +34,15 @@ class PickListCancelHandlerTest extends TestCase
         $this->telegram = Mockery::mock(TelegramAdapterInterface::class);
         $this->repository = Mockery::mock(TelegramMessageRepositoryInterface::class);
 
+        $this->authorizer = Mockery::mock(PickerAuthorizer::class);
+        $this->authorizer->shouldReceive('isAuthor')->andReturn(true)->byDefault();
+        $this->sessions = new MemberPickSessionStore;
+
         $this->handler = new PickListCancelHandler(
             telegram: $this->telegram,
             repository: $this->repository,
+            authorizer: $this->authorizer,
+            sessions: $this->sessions,
         );
     }
 
@@ -76,6 +89,34 @@ class PickListCancelHandlerTest extends TestCase
         $this->handler->handle($this->makeCallbackDTO('en'), 'abc');
     }
 
+    /**
+     * Нажал не автор сообщения → отказ, ничего не удаляется.
+     */
+    public function test_rejects_non_author(): void
+    {
+        $this->authorizer->shouldReceive('isAuthor')->once()->andReturn(false);
+        $this->telegram->shouldReceive('answerCallbackQuery')->once()->with('cq-1', '⛔ Только автор сообщения может это делать');
+        $this->telegram->shouldNotReceive('deleteMessage');
+        $this->repository->shouldNotReceive('markSkipped');
+
+        $this->handler->handle($this->makeCallbackDTO('ru'), '100');
+    }
+
+    /**
+     * Отмена сбрасывает сохранённый выбор участников.
+     */
+    public function test_cancel_forgets_member_pick_session(): void
+    {
+        $this->sessions->put(100, new MemberPickSession(5, null, [1]));
+        $this->telegram->shouldReceive('answerCallbackQuery');
+        $this->telegram->shouldReceive('deleteMessage');
+        $this->repository->shouldReceive('markSkipped');
+
+        $this->handler->handle($this->makeCallbackDTO('ru'), '100');
+
+        $this->assertNull($this->sessions->get(100));
+    }
+
     private function makeCallbackDTO(string $locale): TelegramCallbackDTO
     {
         return new TelegramCallbackDTO(
@@ -84,6 +125,7 @@ class PickListCancelHandlerTest extends TestCase
             messageId: 42,
             data: 'pick_list_cancel:100',
             languageCode: $locale,
+            userId: 555,
         );
     }
 }

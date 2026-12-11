@@ -96,6 +96,7 @@ class TelegramUpdateParser implements UpdateParserInterface
             messageId: $callback['message']['message_id'],
             data: $callback['data'],
             languageCode: $callback['from']['language_code'] ?? null,
+            userId: isset($callback['from']['id']) ? (int) $callback['from']['id'] : null,
         );
     }
 

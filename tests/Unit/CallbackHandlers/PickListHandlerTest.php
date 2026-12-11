@@ -12,6 +12,8 @@ use TelegramBot\Contracts\TelegramAdapterInterface;
 use TelegramBot\DTOs\RoutingRuleData;
 use TelegramBot\DTOs\TelegramCallbackDTO;
 use TelegramBot\DTOs\TrelloListOption;
+use TelegramBot\Services\MemberPickerService;
+use TelegramBot\Services\PickerAuthorizer;
 use TelegramBot\Services\TelegramUpdateProcessor;
 use Tests\TestCase;
 
@@ -23,6 +25,10 @@ class PickListHandlerTest extends TestCase
 
     private MockInterface $ruleRepository;
 
+    private MockInterface $authorizer;
+
+    private MockInterface $memberPicker;
+
     private PickListHandler $handler;
 
     protected function setUp(): void
@@ -33,10 +39,16 @@ class PickListHandlerTest extends TestCase
         $this->processor = Mockery::mock(TelegramUpdateProcessor::class);
         $this->ruleRepository = Mockery::mock(RoutingRuleRepositoryInterface::class);
 
+        $this->authorizer = Mockery::mock(PickerAuthorizer::class);
+        $this->authorizer->shouldReceive('isAuthor')->andReturn(true)->byDefault();
+        $this->memberPicker = Mockery::mock(MemberPickerService::class);
+
         $this->handler = new PickListHandler(
             telegram: $this->telegram,
             processor: $this->processor,
             ruleRepository: $this->ruleRepository,
+            authorizer: $this->authorizer,
+            memberPicker: $this->memberPicker,
         );
     }
 
@@ -105,6 +117,51 @@ class PickListHandlerTest extends TestCase
         $this->handler->handle($this->makeCallbackDTO(), '100_5');
     }
 
+    /**
+     * Правило с выбором участников → после выбора колонки показывается выбор участников, карточка ещё не создаётся.
+     */
+    public function test_shows_member_picker_when_rule_asks_members(): void
+    {
+        $rule = $this->makeRule();
+        $rule->askMembers = true;
+        $this->ruleRepository->shouldReceive('getRuleById')->once()->with(5)->andReturn($rule);
+        $this->telegram->shouldReceive('answerCallbackQuery')->once()->with('cq-1', Mockery::any());
+        $this->memberPicker->shouldReceive('ask')->once()->with(100, $rule, 4)->andReturn(true);
+        $this->telegram->shouldReceive('deleteMessage')->once()->with('100', 42);
+        $this->processor->shouldNotReceive('processWithRule');
+
+        $this->handler->handle($this->makeCallbackDTO(), '100_5_4');
+    }
+
+    /**
+     * Нет доступных участников → карточка создаётся сразу.
+     */
+    public function test_creates_card_when_no_members_to_pick(): void
+    {
+        $rule = $this->makeRule();
+        $rule->askMembers = true;
+        $this->ruleRepository->shouldReceive('getRuleById')->once()->andReturn($rule);
+        $this->telegram->shouldReceive('answerCallbackQuery')->once();
+        $this->memberPicker->shouldReceive('ask')->once()->andReturn(false);
+        $this->telegram->shouldReceive('removeInlineKeyboard')->once()->with('100', 42);
+        $this->processor->shouldReceive('processWithRule')->once();
+
+        $this->handler->handle($this->makeCallbackDTO(), '100_5_4');
+    }
+
+    /**
+     * Нажал не автор сообщения → отказ, карточка не создаётся.
+     */
+    public function test_rejects_non_author(): void
+    {
+        $this->authorizer->shouldReceive('isAuthor')->once()->andReturn(false);
+        $this->telegram->shouldReceive('answerCallbackQuery')->once()->with('cq-1', '⛔ Только автор сообщения может это делать');
+        $this->ruleRepository->shouldNotReceive('getRuleById');
+        $this->processor->shouldNotReceive('processWithRule');
+
+        $this->handler->handle($this->makeCallbackDTO(), '100_5_4');
+    }
+
     private function makeCallbackDTO(): TelegramCallbackDTO
     {
         return new TelegramCallbackDTO(
@@ -113,6 +170,7 @@ class PickListHandlerTest extends TestCase
             messageId: 42,
             data: 'pick_list:100_5_4',
             languageCode: 'ru',
+            userId: 555,
         );
     }
 

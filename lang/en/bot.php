@@ -18,4 +18,8 @@ return [
     'pick_list' => '📋 Select where to create the card:',
     'card_creation_cancelled' => '❌ Card creation cancelled',
     'cancel_button' => '❌ Cancel',
+    'pick_members' => '👥 Who to add to the card?',
+    'create_button' => '✔️ Create',
+    'only_author' => '⛔ Only the message author can do this',
+    'pick_expired' => '❌ Selection expired, send the command again',
 ];

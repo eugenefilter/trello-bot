@@ -18,4 +18,8 @@ return [
     'pick_list' => '📋 Wybierz gdzie utworzyć kartę:',
     'card_creation_cancelled' => '❌ Tworzenie karty anulowane',
     'cancel_button' => '❌ Anuluj',
+    'pick_members' => '👥 Kogo dodać do karty?',
+    'create_button' => '✔️ Utwórz',
+    'only_author' => '⛔ Tylko autor wiadomości może to zrobić',
+    'pick_expired' => '❌ Wybór wygasł, wyślij polecenie ponownie',
 ];

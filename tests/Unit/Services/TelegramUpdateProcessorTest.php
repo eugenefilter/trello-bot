@@ -25,6 +25,7 @@ use TelegramBot\DTOs\TelegramMessageDTO;
 use TelegramBot\DTOs\TrelloListOption;
 use TelegramBot\Exceptions\TrelloConnectionException;
 use TelegramBot\Services\CardTemplateRenderer;
+use TelegramBot\Services\MemberPickerService;
 use TelegramBot\Services\TelegramFileDownloader;
 use TelegramBot\Services\TelegramUpdateProcessor;
 use TelegramBot\Services\TrelloCardCreator;
@@ -55,6 +56,8 @@ class TelegramUpdateProcessorTest extends TestCase
 
     private MockInterface $ruleRepository;
 
+    private MockInterface $memberPicker;
+
     private TelegramUpdateProcessor $processor;
 
     protected function setUp(): void
@@ -70,6 +73,7 @@ class TelegramUpdateProcessorTest extends TestCase
         $this->fileDownloader = Mockery::mock(TelegramFileDownloader::class);
         $this->cardLog = Mockery::mock(CardLogRepositoryInterface::class);
         $this->ruleRepository = Mockery::mock(RoutingRuleRepositoryInterface::class);
+        $this->memberPicker = Mockery::mock(MemberPickerService::class);
 
         $this->processor = new TelegramUpdateProcessor(
             $this->repository,
@@ -82,6 +86,7 @@ class TelegramUpdateProcessorTest extends TestCase
             $this->fileDownloader,
             $this->cardLog,
             $this->ruleRepository,
+            $this->memberPicker,
         );
     }
 
@@ -760,6 +765,8 @@ class TelegramUpdateProcessorTest extends TestCase
             ->once()->with('100', 9999)->andReturn(null);
         $this->repository->shouldReceive('findCardByLinkedMessage')
             ->once()->with('100', 9999)->andReturn(null);
+        $this->repository->shouldReceive('findOriginalCardByMessage')
+            ->once()->with('100', 9999)->andReturn(null);
 
         // Не найдено — идёт в обычный флоу
         $this->routing->shouldReceive('resolve')->once()->andReturn($this->makeRoutingResult());
@@ -798,6 +805,31 @@ class TelegramUpdateProcessorTest extends TestCase
         $this->telegram->shouldReceive('sendMessage')->once();
         $this->repository->shouldReceive('markProcessed')->once()->with(1);
 
+        $this->cardCreator->shouldNotReceive('create');
+
+        $this->processor->process(1);
+    }
+
+    /**
+     * Ответ на исходное сообщение пользователя, из которого создана карточка → комментарий в Trello и уведомление.
+     */
+    public function test_reply_to_original_task_message_is_processed_as_card_reply(): void
+    {
+        $dto = $this->makeReplyToBotDTO(text: 'дополнение к задаче', replyToMessageId: 77);
+
+        $this->repository->shouldReceive('getPayload')->andReturn([]);
+        $this->parser->shouldReceive('parse')->andReturn($dto);
+        $this->repository->shouldReceive('findCardByBotMessageId')->once()->with('100', 77)->andReturn(null);
+        $this->repository->shouldReceive('findCardByLinkedMessage')->once()->with('100', 77)->andReturn(null);
+        $this->repository->shouldReceive('findOriginalCardByMessage')->once()->with('100', 77)->andReturn([
+            'telegram_message_id' => 5,
+            'card_id' => 'card-abc',
+            'card_url' => 'https://trello.com/c/card-abc',
+        ]);
+
+        $this->trello->shouldReceive('addComment')->once()->with('card-abc', 'дополнение к задаче');
+        $this->telegram->shouldReceive('sendMessage')->once();
+        $this->repository->shouldReceive('markProcessed')->once()->with(1);
         $this->cardCreator->shouldNotReceive('create');
 
         $this->processor->process(1);
@@ -1390,6 +1422,64 @@ class TelegramUpdateProcessorTest extends TestCase
         $this->repository->shouldReceive('markSkipped')->once()->with(1, 'Команда без контента');
 
         $this->processor->process(1);
+    }
+
+    /**
+     * Правило с выбором участников (без выбора колонки) → показывается выбор участников, карточка не создаётся.
+     */
+    public function test_rule_with_member_picker_asks_members(): void
+    {
+        $dto = $this->makeCommandDTO('/task Сделать отчёт', '/task');
+        $rule = $this->makeAskMembersRule();
+
+        $this->repository->shouldReceive('getPayload')->once()->with(1)->andReturn([]);
+        $this->parser->shouldReceive('parse')->once()->andReturn($dto);
+        $this->routing->shouldReceive('resolve')->once()->andReturn($this->makeAskMembersRoutingResult());
+        $this->ruleRepository->shouldReceive('getRuleById')->once()->with(9)->andReturn($rule);
+        $this->memberPicker->shouldReceive('ask')->once()->with(1, $rule, null)->andReturn(true);
+        $this->cardCreator->shouldNotReceive('create');
+
+        $this->processor->process(1);
+    }
+
+    /**
+     * Нет доступных участников → карточка создаётся сразу.
+     */
+    public function test_rule_with_member_picker_creates_card_when_no_members(): void
+    {
+        $dto = $this->makeCommandDTO('/task Сделать отчёт', '/task');
+
+        $this->repository->shouldReceive('getPayload')->once()->with(1)->andReturn([]);
+        $this->parser->shouldReceive('parse')->once()->andReturn($dto);
+        $this->routing->shouldReceive('resolve')->once()->andReturn($this->makeAskMembersRoutingResult());
+        $this->ruleRepository->shouldReceive('getRuleById')->once()->with(9)->andReturn($this->makeAskMembersRule());
+        $this->memberPicker->shouldReceive('ask')->once()->andReturn(false);
+        $this->cardCreator->shouldReceive('create')->once()->andReturn(new CreatedCardResult('c1', 'https://t/c1', 'sl'));
+        $this->telegram->shouldReceive('sendMessage')->andReturn(5);
+        $this->repository->shouldReceive('linkMessageToCard')->zeroOrMoreTimes();
+        $this->repository->shouldReceive('markProcessed')->zeroOrMoreTimes();
+        $this->cardLog->shouldReceive('setBotMessageId')->zeroOrMoreTimes();
+
+        $this->processor->process(1);
+    }
+
+    private function makeAskMembersRoutingResult(): RoutingResultDTO
+    {
+        return new RoutingResultDTO(
+            listId: 'list-abc',
+            listName: 'Backlog',
+            memberIds: [],
+            labelIds: [],
+            cardTitleTemplate: '{{text_preview}}',
+            cardDescriptionTemplate: '{{text}}',
+            ruleId: 9,
+            askMembers: true,
+        );
+    }
+
+    private function makeAskMembersRule(): RoutingRuleData
+    {
+        return new RoutingRuleData(9, null, null, '/task', null, null, 'list-abc', 'Backlog', [], [], '{{text_preview}}', '{{text}}', 0, askMembers: true);
     }
 
     private function makePickerRoutingResult(): RoutingResultDTO

@@ -50,6 +50,7 @@ class TelegramUpdateProcessor
         private readonly TelegramFileDownloader $fileDownloader,
         private readonly CardLogRepositoryInterface $cardLog,
         private readonly RoutingRuleRepositoryInterface $ruleRepository,
+        private readonly MemberPickerService $memberPicker,
     ) {}
 
     /**
@@ -69,7 +70,8 @@ class TelegramUpdateProcessor
 
         if ($dto->replyToMessageId !== null && ! $dto->isCommand()) {
             $card = $this->repository->findCardByBotMessageId($dto->chatId, $dto->replyToMessageId)
-                ?? $this->repository->findCardByLinkedMessage($dto->chatId, $dto->replyToMessageId);
+                ?? $this->repository->findCardByLinkedMessage($dto->chatId, $dto->replyToMessageId)
+                ?? $this->repository->findOriginalCardByMessage($dto->chatId, $dto->replyToMessageId);
 
             if ($card !== null) {
                 $this->handleBotReply($dto, $card, $telegramMessageId);
@@ -115,6 +117,14 @@ class TelegramUpdateProcessor
             $this->sendListPicker($dto, $routingResult, $telegramMessageId);
 
             return;
+        }
+
+        if ($routingResult->askMembers && $routingResult->ruleId !== null) {
+            $rule = $this->ruleRepository->getRuleById($routingResult->ruleId);
+
+            if ($rule !== null && $this->memberPicker->ask($telegramMessageId, $rule, null)) {
+                return;
+            }
         }
 
         $rendered = new RoutingResultDTO(
