@@ -16,4 +16,6 @@ return [
     'attachment_deleted' => '✅ Plik usunięty',
     'attachment_delete_failed' => '❌ Błąd podczas usuwania pliku',
     'pick_list' => '📋 Wybierz gdzie utworzyć kartę:',
+    'card_creation_cancelled' => '❌ Tworzenie karty anulowane',
+    'cancel_button' => '❌ Anuluj',
 ];

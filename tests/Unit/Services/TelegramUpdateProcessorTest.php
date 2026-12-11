@@ -1357,7 +1357,8 @@ class TelegramUpdateProcessorTest extends TestCase
                 $keyboard = json_decode($options['reply_markup'], true)['inline_keyboard'];
 
                 return $chatId === '100'
-                    && count($keyboard) === 2
+                    && count($keyboard) === 3
+                    && $keyboard[2][0]['callback_data'] === 'pick_list_cancel:1'
                     && $keyboard[0][0]['text'] === 'Backlog'
                     && $keyboard[0][0]['callback_data'] === 'pick_list:1_9_3'
                     && $keyboard[1][0]['text'] === 'In progress'

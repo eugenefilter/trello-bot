@@ -191,6 +191,8 @@ class TelegramUpdateProcessor
      */
     private function sendListPicker(TelegramMessageDTO $dto, RoutingResultDTO $routingResult, int $telegramMessageId): void
     {
+        $locale = $this->resolveLocale($dto->languageCode);
+
         $buttons = array_map(fn (TrelloListOption $list) => [
             [
                 'text' => $list->name,
@@ -198,9 +200,16 @@ class TelegramUpdateProcessor
             ],
         ], $routingResult->pickerLists);
 
+        $buttons[] = [
+            [
+                'text' => trans('bot.cancel_button', [], $locale),
+                'callback_data' => "pick_list_cancel:{$telegramMessageId}",
+            ],
+        ];
+
         $this->telegram->sendMessage(
             $dto->chatId,
-            trans('bot.pick_list', [], $this->resolveLocale($dto->languageCode)),
+            trans('bot.pick_list', [], $locale),
             ['reply_markup' => json_encode(['inline_keyboard' => $buttons])],
         );
 

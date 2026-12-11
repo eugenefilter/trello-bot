@@ -16,4 +16,6 @@ return [
     'attachment_deleted' => '✅ File deleted',
     'attachment_delete_failed' => '❌ Failed to delete file',
     'pick_list' => '📋 Select where to create the card:',
+    'card_creation_cancelled' => '❌ Card creation cancelled',
+    'cancel_button' => '❌ Cancel',
 ];

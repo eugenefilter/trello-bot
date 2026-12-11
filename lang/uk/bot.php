@@ -16,4 +16,6 @@ return [
     'attachment_deleted' => '✅ Файл видалено',
     'attachment_delete_failed' => '❌ Помилка при видаленні файлу',
     'pick_list' => '📋 Обери куди створити картку:',
+    'card_creation_cancelled' => '❌ Створення картки скасовано',
+    'cancel_button' => '❌ Скасувати',
 ];

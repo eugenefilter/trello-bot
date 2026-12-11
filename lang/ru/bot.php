@@ -16,4 +16,6 @@ return [
     'attachment_deleted' => '✅ Файл удалён',
     'attachment_delete_failed' => '❌ Ошибка при удалении файла',
     'pick_list' => '📋 Выбери куда создать карточку:',
+    'card_creation_cancelled' => '❌ Создание карточки отменено',
+    'cancel_button' => '❌ Отмена',
 ];
