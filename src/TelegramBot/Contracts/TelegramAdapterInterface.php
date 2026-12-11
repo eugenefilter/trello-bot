@@ -55,4 +55,12 @@ interface TelegramAdapterInterface
      * @return bool false при ошибке Telegram
      */
     public function setMyCommands(array $commands, ?string $chatId = null): bool;
+
+    /**
+     * Удаляет меню бота для общей области (all_private_chats, all_group_chats, all_chat_administrators),
+     * после чего в ней действует меню по умолчанию.
+     *
+     * @return bool false при ошибке Telegram
+     */
+    public function deleteMyCommands(string $scopeType): bool;
 }

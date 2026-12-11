@@ -243,6 +243,34 @@ class TelegramAdapterTest extends TestCase
     }
 
     /**
+     * deleteMyCommands удаляет меню указанной общей области (например, всех групп).
+     */
+    public function test_delete_my_commands_uses_given_scope(): void
+    {
+        $this->bot
+            ->shouldReceive('deleteMyCommands')
+            ->once()
+            ->with(['scope' => json_encode(['type' => 'all_group_chats'])])
+            ->andReturn(true);
+
+        $this->assertTrue($this->adapter->deleteMyCommands('all_group_chats'));
+    }
+
+    /**
+     * Ошибка Telegram при удалении меню → warning в лог и false.
+     */
+    public function test_delete_my_commands_logs_error_and_returns_false(): void
+    {
+        Log::spy();
+
+        $this->bot->shouldReceive('deleteMyCommands')->once()->andThrow(new \RuntimeException('Bad Request'));
+
+        $this->assertFalse($this->adapter->deleteMyCommands('all_group_chats'));
+
+        Log::shouldHaveReceived('warning')->once();
+    }
+
+    /**
      * Ошибка Telegram → warning в лог и false, без исключения.
      */
     public function test_set_my_commands_logs_error_and_returns_false(): void
