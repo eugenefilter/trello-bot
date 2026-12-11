@@ -14,6 +14,7 @@ use TelegramBot\CallbackHandlers\CreateCardHandler;
 use TelegramBot\CallbackHandlers\DeleteAttachmentHandler;
 use TelegramBot\CallbackHandlers\DeleteCardHandler;
 use TelegramBot\CallbackHandlers\DeleteCommentHandler;
+use TelegramBot\CallbackHandlers\PickListCancelHandler;
 use TelegramBot\CallbackHandlers\PickListHandler;
 use TelegramBot\Contracts\CardLogRepositoryInterface;
 use TelegramBot\Contracts\RequestLogRepositoryInterface;
@@ -89,6 +90,10 @@ class AppServiceProvider extends ServiceProvider
                         telegram: $app->make(TelegramAdapterInterface::class),
                         processor: $app->make(TelegramUpdateProcessor::class),
                         ruleRepository: $app->make(RoutingRuleRepositoryInterface::class),
+                    ),
+                    'pick_list_cancel' => new PickListCancelHandler(
+                        telegram: $app->make(TelegramAdapterInterface::class),
+                        repository: $app->make(TelegramMessageRepositoryInterface::class),
                     ),
                     'delete' => new DeleteCardHandler(
                         telegram: $app->make(TelegramAdapterInterface::class),
